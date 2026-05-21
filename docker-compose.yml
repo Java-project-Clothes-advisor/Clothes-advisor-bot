@@ -1,0 +1,45 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: clothes-advisor-db
+    environment:
+      POSTGRES_DB: clothesadvisor
+      POSTGRES_USER: clothesadvisor
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-clothesadvisor}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clothesadvisor -d clothesadvisor"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: clothes-advisor-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: clothesadvisor
+      DB_USERNAME: clothesadvisor
+      DB_PASSWORD: ${DB_PASSWORD:-clothesadvisor}
+      GIGACHAT_CLIENT_CREDENTIALS: ${GIGACHAT_CLIENT_CREDENTIALS}
+      GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_B2B}
+      OPENWEATHERMAP_API_KEY: ${OPENWEATHERMAP_API_KEY}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-changeme123}
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
